@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MobixPro — Store + Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f5f7fb;color:#111827}
+header{background:#111827;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.logo{font-size:24px;font-weight:800}.logo span{color:#60a5fa}button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
+.navbtn{background:#fff;color:#111827}.wrap{max-width:1100px;margin:auto;padding:28px 18px}
+.hero{background:linear-gradient(135deg,#111827,#2563eb);color:#fff;padding:55px 6%}.hero h1{font-size:42px;margin:0 0 10px}.hero p{font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 18px #0001}.pic{height:150px;background:#eef2ff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:60px;overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover}
+.price{font-size:21px;font-weight:800}.add{background:#111827;color:white;width:100%;margin-top:10px}
+.admin{display:none}.panel{background:#fff;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 4px 18px #0001}
+input{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #d1d5db;border-radius:7px}label{font-weight:700;font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.danger{background:#fee2e2;color:#991b1b}.blue{background:#2563eb;color:#fff}.muted{color:#6b7280}
+footer{background:#111827;color:#bbb;text-align:center;padding:25px;margin-top:30px}
+#login{max-width:420px;margin:70px auto}.hidden{display:none!important}.order{border-top:1px solid #ddd;padding:10px 0}
+@media(max-width:600px){.hero h1{font-size:32px}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">Mobix<span>Pro</span></div>
+<div><button class="navbtn" onclick="showStore()">Store</button> <button class="navbtn" onclick="showAdmin()">Admin</button></div>
+</header>
+
+<section id="store">
+<section class="hero"><h1>Smart Accessories. Better Prices.</h1><p>Shop mobile covers, cables, chargers and everyday tech accessories.</p></section>
+<main class="wrap"><h2>Products</h2><div id="products" class="grid"></div></main>
+</section>
+
+<section id="login" class="panel hidden">
+<h2>MobixPro Admin Login</h2><p class="muted">Demo access for this prototype.</p>
+<label>Username</label><input id="user" placeholder="admin">
+<label>Password</label><input id="pass" type="password" placeholder="mobixpro123">
+<button class="blue" onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</section>
+
+<section id="admin" class="admin">
+<main class="wrap">
+<h1>Admin Dashboard</h1>
+<div class="panel">
+<h2>Add Product</h2>
+<div class="row"><div><label>Product name</label><input id="pname"></div><div><label>Price (₹)</label><input id="pprice" type="number"></div></div>
+<label>Photo</label><input id="pimg" type="file" accept="image/*">
+<label>Description</label><input id="pdesc" placeholder="Short product description">
+<button class="blue" onclick="addProduct()">Publish Product</button>
+</div>
+<div class="panel"><h2>Manage Products</h2><div id="manage"></div></div>
+<div class="panel"><h2>Orders</h2><div id="orders"><p class="muted">No orders yet.</p></div></div>
+<button class="danger" onclick="logout()">Logout</button>
+</main>
+</section>
+<footer>© 2026 MobixPro</footer>
+
+<script>
+const defaultProducts=[
+{name:"Premium Phone Cover",price:149,desc:"Stylish protective phone cover.",img:""},
+{name:"Fast Type-C Cable",price:129,desc:"Everyday charging and data cable.",img:""},
+{name:"20W Fast Charger",price:399,desc:"Compact fast charger.",img:""},
+{name:"Wired Earphones",price:249,desc:"Clear sound for everyday use.",img:""}
+];
+let products=JSON.parse(localStorage.getItem("mobix_products")||"null")||defaultProducts;
+let orders=JSON.parse(localStorage.getItem("mobix_orders")||"[]");
+
+function save(){localStorage.setItem("mobix_products",JSON.stringify(products));localStorage.setItem("mobix_orders",JSON.stringify(orders));}
+function render(){
+ const box=document.getElementById("products"); box.innerHTML="";
+ products.forEach((p,i)=>{box.innerHTML+=`<article class="card"><div class="pic">${p.img?`<img src="${p.img}">`:"📱"}</div><h3>${esc(p.name)}</h3><p class="muted">${esc(p.desc||"")}</p><div class="price">₹${p.price}</div><button class="add" onclick="order(${i})">Order / Add to Cart</button></article>`});
+ const m=document.getElementById("manage");m.innerHTML=products.length?products.map((p,i)=>`<div class="order"><b>${esc(p.name)}</b> — ₹${p.price} <button class="danger" onclick="removeProduct(${i})">Delete</button></div>`).join(""):"<p>No products.</p>";
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function order(i){let name=prompt("Customer name:");if(!name)return;let phone=prompt("Phone number:");if(!phone)return;orders.push({product:products[i].name,price:products[i].price,name,phone,date:new Date().toLocaleString()});save();alert("Order received!");renderOrders();}
+function renderOrders(){let o=document.getElementById("orders");o.innerHTML=orders.length?orders.map(x=>`<div class="order"><b>${esc(x.product)}</b> — ₹${x.price}<br>${esc(x.name)} · ${esc(x.phone)}<br><span class="muted">${esc(x.date)}</span></div>`).join(""):"<p class='muted'>No orders yet.</p>";}
+function addProduct(){
+ const n=document.getElementById("pname").value.trim(),p=Number(document.getElementById("pprice").value),d=document.getElementById("pdesc").value.trim(),file=document.getElementById("pimg").files[0];
+ if(!n||!p){alert("Enter product name and price.");return}
+ const finish=img=>{products.push({name:n,price:p,desc:d,img:img||""});save();render();document.getElementById("pname").value="";document.getElementById("pprice").value="";document.getElementById("pdesc").value="";document.getElementById("pimg").value="";alert("Product published.");};
+ if(file){let r=new FileReader();r.onload=()=>finish(r.result);r.readAsDataURL(file)}else finish("");
+}
+function removeProduct(i){if(confirm("Delete this product?")){products.splice(i,1);save();render();}}
+function showStore(){document.getElementById("store").style.display="block";document.getElementById("login").classList.add("hidden");document.getElementById("admin").style.display="none";}
+function showAdmin(){if(sessionStorage.getItem("mobix_admin")){openAdmin()}else{document.getElementById("store").style.display="none";document.getElementById("admin").style.display="none";document.getElementById("login").classList.remove("hidden");}}
+function login(){let u=document.getElementById("user").value,p=document.getElementById("pass").value;if(u==="admin"&&p==="mobixpro123"){sessionStorage.setItem("mobix_admin","1");openAdmin()}else document.getElementById("loginMsg").textContent="Wrong username or password.";}
+function openAdmin(){document.getElementById("store").style.display="none";document.getElementById("login").classList.add("hidden");document.getElementById("admin").style.display="block";render();renderOrders();}
+function logout(){sessionStorage.removeItem("mobix_admin");showStore();}
+render();
+</script>
+</body>
+</html>
